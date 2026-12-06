@@ -4,6 +4,20 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fixture="$root/demo/fixtures/example.json"
 
-python3 -m json.tool "$fixture" >/dev/null
-printf 'Demo fixture is valid: %s\n' "$fixture"
-printf 'Build a reversible live-shell harness before claiming screenshot evidence.\n'
+python3 - "$root" "$fixture" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+fixture = Path(sys.argv[2])
+sys.path.insert(0, str(root / "scripts"))
+import macos_gestures_manager as mgm
+
+data = json.loads(fixture.read_text(encoding="utf-8"))
+for profile in data["profiles"]:
+    print(f"=== Profile: {profile['name']} ===")
+    print(mgm.generate_lua(profile).strip())
+    print()
+PY
+printf 'Demo fixture rendered cleanly (read-only): %s\n' "$fixture"

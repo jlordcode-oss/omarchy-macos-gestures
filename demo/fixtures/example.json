@@ -1,8 +1,27 @@
 {
-  "fixture": "io.github.devmercenario.macos-gestures-example",
-  "status": "ready",
-  "items": [
-    {"id": "alpha", "title": "Fictional first item"},
-    {"id": "beta", "title": "Fictional second item"}
+  "plugin": "io.github.devmercenario.macos-gestures",
+  "profiles": [
+    {
+      "name": "standard",
+      "enabled": true,
+      "mode": "standard",
+      "naturalScroll": true,
+      "clickfinger": true,
+      "workspaceSwipe": true,
+      "workspaceSwipeFingers": 3,
+      "drag3fg": false,
+      "scrollFactor": 0.4
+    },
+    {
+      "name": "drag3fg",
+      "enabled": true,
+      "mode": "drag3fg",
+      "naturalScroll": true,
+      "clickfinger": true,
+      "workspaceSwipe": true,
+      "workspaceSwipeFingers": 4,
+      "drag3fg": true,
+      "scrollFactor": 0.4
+    }
   ]
 }

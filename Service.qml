@@ -14,24 +14,49 @@ Item {
 
   readonly property string home: Quickshell.env("HOME") || ""
   readonly property string managerScript: {
-    // Priority: user plugin dir, then local workspace dev repo
-    var primary = root.home + "/.config/omarchy/plugins/io.github.devmercenario.macos-gestures/scripts/macos_gestures_manager.py"
-    var fallback = root.home + "/Projects/apps/omarchy-macos-gestures/scripts/macos_gestures_manager.py"
-    return primary
+    var resolved = String(Qt.resolvedUrl("scripts/macos_gestures_manager.py"))
+    if (resolved.indexOf("file://") === 0) {
+      return decodeURIComponent(resolved.slice(7))
+    }
+    return root.home + "/.config/omarchy/plugins/io.github.devmercenario.macos-gestures/scripts/macos_gestures_manager.py"
   }
 
+  property var commandQueue: []
+
   function runManager(args) {
-    var cmd = ["python3", root.managerScript]
-    for (var i = 0; i < args.length; i++) {
-      cmd.push(String(args[i]))
+    var copy = root.commandQueue.slice()
+    copy.push(args.map(function(a) { return String(a) }))
+    root.commandQueue = copy
+    root._pumpQueue()
+  }
+
+  function _pumpQueue() {
+    if (managerProc.running || root.commandQueue.length === 0) {
+      return
     }
-    managerProc.command = cmd
+    var nextArgs = root.commandQueue[0]
+    root.commandQueue = root.commandQueue.slice(1)
+    managerProc.lastErr = ""
+    managerProc.command = ["python3", root.managerScript].concat(nextArgs)
     managerProc.running = true
   }
 
   Process {
     id: managerProc
+    property string lastErr: ""
     running: false
+    stderr: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        managerProc.lastErr = String(text || "").trim()
+      }
+    }
+    onExited: function(exitCode) {
+      if (exitCode !== 0 && managerProc.lastErr !== "") {
+        console.warn("[macos-gestures] manager exited (" + exitCode + "): " + managerProc.lastErr)
+      }
+      root._pumpQueue()
+    }
   }
 
   IpcHandler {
@@ -76,9 +101,5 @@ Item {
       root.runManager(["sync"])
       return "synced"
     }
-  }
-
-  Component.onCompleted: {
-    root.runManager(["sync"])
   }
 }

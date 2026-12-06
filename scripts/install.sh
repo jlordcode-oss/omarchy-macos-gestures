@@ -12,12 +12,30 @@ echo "==> Validando plugin antes de instalar..."
 echo "==> Instalando plugin en $TARGET_PLUGIN_DIR..."
 mkdir -p "$TARGET_PLUGIN_DIR" "$TARGET_PLUGIN_DIR/scripts" "$TARGET_PLUGIN_DIR/bin" "$TARGET_BIN_DIR"
 
-# Copy QML, manifest, and scripts (No symlinks inside plugin dir as required by Omarchy security model)
+# Purge obsolete/non-runtime files from legacy installations
+rm -rf \
+  "$TARGET_PLUGIN_DIR/Overlay.qml" \
+  "$TARGET_PLUGIN_DIR/install.sh" \
+  "$TARGET_PLUGIN_DIR/uninstall.sh" \
+  "$TARGET_PLUGIN_DIR/.agents" \
+  "$TARGET_PLUGIN_DIR/docs" \
+  "$TARGET_PLUGIN_DIR/tests" \
+  "$TARGET_PLUGIN_DIR/demo" \
+  "$TARGET_PLUGIN_DIR/README.md" \
+  "$TARGET_PLUGIN_DIR/preview.svg" \
+  "$TARGET_PLUGIN_DIR/.github" \
+  "$TARGET_PLUGIN_DIR/.gitignore" \
+  "$TARGET_PLUGIN_DIR/scripts/__pycache__"
+
+# Copy runtime QML, manifest, and scripts (No symlinks inside plugin dir as required by Omarchy security model)
 cp "$REPO_DIR/manifest.json" "$TARGET_PLUGIN_DIR/"
 cp "$REPO_DIR/Service.qml" "$TARGET_PLUGIN_DIR/"
 cp "$REPO_DIR/preview.png" "$TARGET_PLUGIN_DIR/" 2>/dev/null || true
-cp -r "$REPO_DIR/scripts/"* "$TARGET_PLUGIN_DIR/scripts/"
-cp -r "$REPO_DIR/bin/"* "$TARGET_PLUGIN_DIR/bin/"
+cp "$REPO_DIR/scripts/macos_gestures_manager.py" "$TARGET_PLUGIN_DIR/scripts/"
+cp "$REPO_DIR/scripts/validate_manifest.py" "$TARGET_PLUGIN_DIR/scripts/"
+cp "$REPO_DIR/scripts/install.sh" "$TARGET_PLUGIN_DIR/scripts/"
+cp "$REPO_DIR/scripts/uninstall.sh" "$TARGET_PLUGIN_DIR/scripts/"
+cp "$REPO_DIR/bin/omarchy-macos-gestures" "$TARGET_PLUGIN_DIR/bin/"
 chmod +x "$TARGET_PLUGIN_DIR/scripts/"* "$TARGET_PLUGIN_DIR/bin/"*
 
 # Symlink CLI tool to ~/.local/bin
@@ -34,7 +52,7 @@ if command -v omarchy >/dev/null 2>&1; then
 fi
 
 echo "==> Sincronizando gestos de macOS con Hyprland..."
-python3 "$TARGET_PLUGIN_DIR/scripts/macos_gestures_manager.py" sync
+python3 "$TARGET_PLUGIN_DIR/scripts/macos_gestures_manager.py" sync --install-hook
 
 echo "==> Verificando sintaxis de configuración de Hyprland..."
 if command -v hyprctl >/dev/null 2>&1; then
