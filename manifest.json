@@ -2,14 +2,16 @@
   "schemaVersion": 1,
   "id": "io.github.devmercenario.macos-gestures",
   "name": "macOS Gestures",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "devmercenario",
   "license": "MIT",
-  "description": "Native macOS-style 3-finger and 4-finger horizontal workspace swipe with natural scrolling for Omarchy & Hyprland",
+  "description": "Native macOS-style trackpad gestures (Spaces swipe, Launchpad, Show Desktop, and Mission Control) for Omarchy & Hyprland",
   "kinds": [
-    "service"
+    "service",
+    "overlay"
   ],
   "entryPoints": {
-    "service": "Service.qml"
+    "service": "Service.qml",
+    "overlay": "Overlay.qml"
   }
 }

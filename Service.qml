@@ -97,6 +97,31 @@ Item {
       return "invalid-state"
     }
 
+    function setGesture(name: string, state: string): string {
+      if ((name === "workspace-swipe" || name === "launchpad" || name === "show-desktop" || name === "mission-control" || name === "invert-pinch") &&
+          (state === "on" || state === "off" || state === "toggle")) {
+        root.runManager(["gesture", name, state])
+        return name + ":" + state
+      }
+      return "invalid-gesture"
+    }
+
+    function missionControl(): string {
+      if (root.shell && typeof root.shell.toggle === "function") {
+        root.shell.toggle("io.github.devmercenario.macos-gestures", "{}")
+        return "toggled"
+      }
+      return "no-shell"
+    }
+
+    function closeMissionControl(): string {
+      if (root.shell && typeof root.shell.hide === "function") {
+        root.shell.hide("io.github.devmercenario.macos-gestures")
+        return "closed"
+      }
+      return "no-shell"
+    }
+
     function sync(): string {
       root.runManager(["sync"])
       return "synced"

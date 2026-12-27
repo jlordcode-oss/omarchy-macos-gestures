@@ -14,7 +14,6 @@ mkdir -p "$TARGET_PLUGIN_DIR" "$TARGET_PLUGIN_DIR/scripts" "$TARGET_PLUGIN_DIR/b
 
 # Purge obsolete/non-runtime files from legacy installations
 rm -rf \
-  "$TARGET_PLUGIN_DIR/Overlay.qml" \
   "$TARGET_PLUGIN_DIR/install.sh" \
   "$TARGET_PLUGIN_DIR/uninstall.sh" \
   "$TARGET_PLUGIN_DIR/.agents" \
@@ -30,6 +29,7 @@ rm -rf \
 # Copy runtime QML, manifest, and scripts (No symlinks inside plugin dir as required by Omarchy security model)
 cp "$REPO_DIR/manifest.json" "$TARGET_PLUGIN_DIR/"
 cp "$REPO_DIR/Service.qml" "$TARGET_PLUGIN_DIR/"
+cp "$REPO_DIR/Overlay.qml" "$TARGET_PLUGIN_DIR/"
 cp "$REPO_DIR/preview.png" "$TARGET_PLUGIN_DIR/" 2>/dev/null || true
 cp "$REPO_DIR/scripts/macos_gestures_manager.py" "$TARGET_PLUGIN_DIR/scripts/"
 cp "$REPO_DIR/scripts/validate_manifest.py" "$TARGET_PLUGIN_DIR/scripts/"
@@ -49,6 +49,12 @@ fi
 echo "==> Habilitando plugin en Omarchy shell..."
 if command -v omarchy >/dev/null 2>&1; then
   omarchy plugin enable io.github.devmercenario.macos-gestures || true
+fi
+if command -v omarchy-restart-shell >/dev/null 2>&1; then
+  echo "==> Reiniciando Omarchy shell para cargar los archivos QML actualizados..."
+  omarchy-restart-shell || true
+elif command -v omarchy-shell >/dev/null 2>&1; then
+  omarchy-shell -q shell reloadPlugins || true
 fi
 
 echo "==> Sincronizando gestos de macOS con Hyprland..."

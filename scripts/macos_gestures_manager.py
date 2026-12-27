@@ -2,7 +2,7 @@
 """
 macOS Gestures Manager for Omarchy
 Manages configuration and generates Hyprland Lua gesture bindings for macOS-style
-horizontal workspace navigation.
+trackpad gestures (Spaces swipe, Launchpad, Show Desktop, and Mission Control).
 """
 
 from __future__ import annotations
@@ -27,8 +27,17 @@ HYPRLAND_MAIN_CONF = HYPR_DIR / "hyprland.lua"
 DEPRECATED_KEYS = {
     "missionControlFingers",
     "appExposeFingers",
+    "appExpose",
     "launchpadFingers",
     "showDesktopFingers",
+}
+
+GESTURE_FLAGS: Dict[str, str] = {
+    "workspace-swipe": "workspaceSwipe",
+    "launchpad": "launchpad",
+    "show-desktop": "showDesktop",
+    "mission-control": "missionControl",
+    "invert-pinch": "invertPinch",
 }
 
 DEFAULT_CONFIG: Dict[str, Any] = {
@@ -40,6 +49,10 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "workspaceSwipeFingers": 3,
     "drag3fg": False,
     "scrollFactor": 0.4,
+    "launchpad": True,
+    "showDesktop": True,
+    "missionControl": True,
+    "invertPinch": False,
 }
 
 
@@ -161,6 +174,73 @@ hl.gesture({{
   action = "workspace",
 }})
 """
+
+    if bool(config.get("launchpad", False)):
+        pinch_in_dir = "pinchout" if bool(config.get("invertPinch", False)) else "pinchin"
+        lua_code += f"""
+-- Launchpad / Omarchy App Grid (4-finger pinch)
+hl.gesture({{
+  fingers = 4,
+  direction = "{pinch_in_dir}",
+  disable_inhibit = true,
+  action = function()
+    hl.dispatch(hl.dsp.global("omarchy:ipc.omarchy.dock.apps"))
+  end,
+}})
+"""
+
+    if bool(config.get("showDesktop", False)):
+        pinch_out_dir = "pinchin" if bool(config.get("invertPinch", False)) else "pinchout"
+        lua_code += f"""
+-- Show Desktop (4-finger pinch out — toggles clean empty desktop workspace per monitor)
+_G._macos_gestures_prev_ws = _G._macos_gestures_prev_ws or {{}}
+hl.gesture({{
+  fingers = 4,
+  direction = "{pinch_out_dir}",
+  disable_inhibit = true,
+  action = function()
+    local mon = hl.get_active_monitor()
+    local ws = hl.get_active_workspace()
+    local mon_key = (mon and mon.name) or "default"
+    local desktop_name = "desktop-" .. mon_key
+    if ws and (ws.name == desktop_name or ws.name == ("name:" .. desktop_name)) then
+      local prev = _G._macos_gestures_prev_ws[mon_key]
+      _G._macos_gestures_prev_ws[mon_key] = nil
+      if prev then
+        hl.dispatch(hl.dsp.focus({{ workspace = tostring(prev) }}))
+      else
+        hl.dispatch(hl.dsp.focus({{ workspace = "previous_per_monitor" }}))
+      end
+    else
+      if ws and ws.id then
+        _G._macos_gestures_prev_ws[mon_key] = ws.id
+      end
+      hl.dispatch(hl.dsp.focus({{ workspace = "name:" .. desktop_name }}))
+    end
+  end,
+}})
+"""
+    if bool(config.get("missionControl", False)):
+        lua_code += f"""
+-- Mission Control (3-finger swipe up to toggle, down to close; 4-finger in drag3fg)
+hl.gesture({{
+  fingers = {ws_fingers},
+  direction = "up",
+  disable_inhibit = true,
+  action = function()
+    hl.exec_cmd("omarchy-shell -q io.github.devmercenario.macos-gestures missionControl")
+  end,
+}})
+
+hl.gesture({{
+  fingers = {ws_fingers},
+  direction = "down",
+  disable_inhibit = true,
+  action = function()
+    hl.exec_cmd("omarchy-shell -q io.github.devmercenario.macos-gestures closeMissionControl")
+  end,
+}})
+"""
     return lua_code
 
 
@@ -261,6 +341,10 @@ def main() -> int:
     ns_parser = subparsers.add_parser("natural-scroll", help="Configure natural scrolling")
     ns_parser.add_argument("state", choices=["on", "off", "toggle"], help="on, off or toggle")
 
+    gesture_parser = subparsers.add_parser("gesture", help="Enable, disable, or toggle an individual gesture")
+    gesture_parser.add_argument("name", choices=sorted(GESTURE_FLAGS.keys()), help="Gesture identifier")
+    gesture_parser.add_argument("state", choices=["on", "off", "toggle"], help="on, off, or toggle")
+
     uninstall_parser = subparsers.add_parser("uninstall-hook", help="Remove Hyprland hook and generated Lua")
     uninstall_parser.add_argument("--purge", action="store_true", help="Also delete ~/.config/omarchy/macos-gestures.json")
 
@@ -275,9 +359,22 @@ def main() -> int:
             mode = config.get("mode", "standard")
             is_drag = mode == "drag3fg" or config.get("drag3fg", False)
             ws_fingers = "4 fingers" if is_drag else "3 fingers"
+            pinch_in_dir = "pinchout" if bool(config.get("invertPinch", False)) else "pinchin"
+            pinch_out_dir = "pinchin" if bool(config.get("invertPinch", False)) else "pinchout"
+            launchpad_enabled = bool(config.get("launchpad", False))
+            show_desktop_enabled = bool(config.get("showDesktop", False))
+            mission_control_enabled = bool(config.get("missionControl", False))
+            launchpad_str = f"Enabled (4 fingers, {pinch_in_dir})" if launchpad_enabled else "Disabled"
+            show_desktop_str = f"Enabled (4 fingers, {pinch_out_dir})" if show_desktop_enabled else "Disabled"
+            mission_control_str = f"Enabled ({ws_fingers}, up/down)" if mission_control_enabled else "Disabled"
+            invert_pinch_str = "Enabled" if bool(config.get("invertPinch", False)) else "Disabled"
             print(f"macOS Gestures: {status_str}")
             print(f"Profile Mode:   {mode}")
             print(f"Spaces Swipe:   {ws_fingers} (Horizontal)")
+            print(f"Launchpad:      {launchpad_str}")
+            print(f"Show Desktop:   {show_desktop_str}")
+            print(f"Mission Control: {mission_control_str}")
+            print(f"Invert Pinch:   {invert_pinch_str}")
             print(f"3-Finger Drag:  {'Enabled' if is_drag else 'Disabled'}")
             print(f"Natural Scroll: {'Enabled' if config.get('naturalScroll', True) else 'Disabled'}")
             print(f"Config File:    {CONFIG_FILE}")
@@ -329,6 +426,19 @@ def main() -> int:
         save_config(config)
         ok = sync_hyprland(config, install_hook=True)
         print(f"Natural scroll {'enabled' if config['naturalScroll'] else 'disabled'}.")
+        return 0 if ok else 1
+
+    elif args.command == "gesture":
+        flag_key = GESTURE_FLAGS[args.name]
+        if args.state == "on":
+            config[flag_key] = True
+        elif args.state == "off":
+            config[flag_key] = False
+        elif args.state == "toggle":
+            config[flag_key] = not bool(config.get(flag_key, False))
+        save_config(config)
+        ok = sync_hyprland(config, install_hook=True)
+        print(f"Gesture '{args.name}' {'enabled' if config[flag_key] else 'disabled'}.")
         return 0 if ok else 1
 
     elif args.command == "sync":

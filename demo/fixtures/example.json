@@ -10,7 +10,11 @@
       "workspaceSwipe": true,
       "workspaceSwipeFingers": 3,
       "drag3fg": false,
-      "scrollFactor": 0.4
+      "scrollFactor": 0.4,
+      "launchpad": true,
+      "showDesktop": true,
+      "missionControl": true,
+      "invertPinch": false
     },
     {
       "name": "drag3fg",
@@ -21,7 +25,11 @@
       "workspaceSwipe": true,
       "workspaceSwipeFingers": 4,
       "drag3fg": true,
-      "scrollFactor": 0.4
+      "scrollFactor": 0.4,
+      "launchpad": true,
+      "showDesktop": true,
+      "missionControl": true,
+      "invertPinch": false
     }
   ]
 }

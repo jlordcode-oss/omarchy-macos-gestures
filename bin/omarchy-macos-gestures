@@ -2,7 +2,7 @@
 
 # omarchy:summary=Configure and control macOS workspace gestures for Omarchy
 # omarchy:group=gestures
-# omarchy:args=[status|enable|disable|toggle|mode|natural-scroll|sync|uninstall-hook]
+# omarchy:args=[status|enable|disable|toggle|mode|natural-scroll|gesture|sync|uninstall-hook]
 # omarchy:examples=omarchy-macos-gestures status | omarchy-macos-gestures mode drag3fg | omarchy-macos-gestures natural-scroll toggle
 
 set -euo pipefail
@@ -45,6 +45,14 @@ case "$ACTION" in
     STATE="${1:-toggle}"
     python3 "$MANAGER" natural-scroll "$STATE"
     ;;
+  gesture)
+    shift
+    if [[ $# -lt 2 ]]; then
+      echo "Usage: omarchy-macos-gestures gesture <workspace-swipe|launchpad|show-desktop|mission-control|invert-pinch> <on|off|toggle>" >&2
+      exit 1
+    fi
+    python3 "$MANAGER" gesture "$1" "$2"
+    ;;
   sync)
     shift || true
     python3 "$MANAGER" sync "$@"
@@ -66,6 +74,8 @@ Commands:
                                     - standard: 3-finger horizontal workspace swipe
                                     - drag3fg:  3-finger drag, 4-finger workspace swipe
   natural-scroll <on|off|toggle>  Configure natural scrolling direction
+  gesture <name> <on|off|toggle>  Enable, disable, or toggle an individual gesture
+                                    - names: workspace-swipe, launchpad, show-desktop, mission-control, invert-pinch
   sync [--install-hook]           Regenerate Hyprland Lua configuration and reload
   uninstall-hook [--purge]        Remove Hyprland hook and generated Lua bindings
 EOF
